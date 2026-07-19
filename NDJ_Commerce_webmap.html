@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CartoTchad · Commerce & Services – N'Djamena</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"><\/script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --dark:#0D2137;--navy:#1A3A5C;--blue:#1E88E5;--sky:#4FC3F7;
+  --orange:#FF6B35;--amber:#FFA726;
+  --rest:#E53935;--stat:#43A047;--super:#1E88E5;--lav:#00ACC1;--bout:#FF6B35;
+  --white:#fff;--g50:#F8FAFC;--g100:#EEF2F7;--g300:#B0BEC5;--g500:#607D8B;--g800:#1C2B3A;
+}
+html,body{height:100%;font-family:system-ui,-apple-system,sans-serif;background:var(--g50)}
+.app{display:flex;flex-direction:column;height:100vh}
+
+/* HEADER */
+header{display:flex;align-items:center;justify-content:space-between;padding:0 16px;
+  height:52px;background:var(--dark);flex-shrink:0;z-index:1000;
+  box-shadow:0 2px 12px rgba(0,0,0,.4)}
+.logo{display:flex;align-items:center;gap:9px}
+.lmark{width:30px;height:30px;background:var(--orange);border-radius:6px;
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff}
+.lbrand{font-size:14px;font-weight:700;color:#fff}
+.lsub{font-size:9px;color:var(--sky);letter-spacing:1px;text-transform:uppercase}
+.htit{font-size:13px;font-weight:500;color:rgba(255,255,255,.8);text-align:center;line-height:1.4}
+.htit strong{color:var(--amber)}
+.hmeta{display:flex;align-items:center;gap:8px}
+.badge{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);
+  border-radius:20px;padding:3px 9px;font-size:10px;color:rgba(255,255,255,.7)}
+.dot{width:7px;height:7px;border-radius:50%;background:#4ADE80;
+  animation:pulse 2s infinite;box-shadow:0 0 0 0 rgba(74,222,128,.5)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.5)}70%{box-shadow:0 0 0 6px transparent}100%{box-shadow:0 0 0 0 transparent}}
+
+/* LAYOUT */
+.body{display:flex;flex:1;overflow:hidden}
+.sidebar{width:285px;flex-shrink:0;background:#fff;border-right:1px solid var(--g100);
+  display:flex;flex-direction:column;overflow:hidden}
+.sb{padding:11px 13px;border-bottom:1px solid var(--g100)}
+.sb:last-child{border-bottom:none;flex:1;overflow-y:auto}
+.lbl{font-size:9px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;
+  color:var(--g500);margin-bottom:8px}
+
+/* KPIs */
+.kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.kcard{background:var(--g50);border:1px solid var(--g100);border-radius:7px;
+  padding:8px 10px;text-align:center}
+.kv{font-size:20px;font-weight:800;line-height:1}
+.km{font-size:9px;color:var(--g500);margin-top:2px;line-height:1.3}
+
+/* Category cards */
+.catgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.catcard{border-radius:8px;padding:8px 10px;cursor:pointer;
+  border:2px solid transparent;transition:all .15s;position:relative}
+.catcard:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.1)}
+.catcard.off{opacity:.4;filter:grayscale(1)}
+.catcard.on{border-color:rgba(0,0,0,.15)}
+.catname{font-size:10px;font-weight:700;margin-top:4px}
+.catcount{font-size:16px;font-weight:800;line-height:1}
+.caticon{font-size:18px}
+.sw-sm{position:absolute;top:6px;right:6px;width:24px;height:13px;border-radius:7px;
+  background:rgba(0,0,0,.2);transition:background .2s}
+.sw-sm.on{background:rgba(0,0,0,.4)}
+.sw-sm::after{content:'';position:absolute;top:1.5px;left:1.5px;width:10px;height:10px;
+  border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw-sm.on::after{transform:translateX(11px)}
+
+/* Arrondissements toggle */
+.arrtog{display:flex;align-items:center;justify-content:space-between;
+  padding:7px 9px;border-radius:7px;cursor:pointer;margin-bottom:5px;
+  border:1.5px solid var(--g100);transition:all .2s}
+.arrtog:hover,.arrtog.on{border-color:var(--navy);background:#EBF3FB}
+.ll{display:flex;align-items:center;gap:7px}
+.ldot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.lname{font-size:11px;font-weight:600;color:var(--g800)}
+.lsub2{font-size:9px;color:var(--g500)}
+.sw{width:28px;height:15px;border-radius:8px;background:var(--g300);
+  position:relative;transition:background .2s;flex-shrink:0}
+.sw.on{background:var(--navy)}
+.sw::after{content:'';position:absolute;top:1.5px;left:1.5px;width:12px;height:12px;
+  border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw.on::after{transform:translateX(13px)}
+
+/* Arrondissement select */
+select,input[type=text]{width:100%;padding:6px 9px;border-radius:6px;
+  border:1.5px solid var(--g300);font-size:11px;color:var(--g800);
+  background:#fff;outline:none;font-family:inherit;transition:border-color .2s}
+select:focus,input[type=text]:focus{border-color:var(--blue)}
+
+/* Search */
+.srch{display:flex;align-items:center;gap:5px;border:1.5px solid var(--g300);
+  border-radius:6px;padding:5px 9px;margin-bottom:8px}
+.srch:focus-within{border-color:var(--blue)}
+.srch input{border:none;outline:none;font-size:11px;flex:1;font-family:inherit;background:transparent}
+
+/* List items */
+.flist{display:flex;flex-direction:column;gap:4px}
+.fitem{display:flex;align-items:center;gap:7px;padding:7px 9px;
+  border-radius:6px;border:1px solid var(--g100);cursor:pointer;transition:all .15s}
+.fitem:hover{border-color:var(--blue);background:var(--g50)}
+.fitem.sel{border-color:var(--orange);background:#FFF3ED}
+.ficon2{width:26px;height:26px;border-radius:6px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:14px}
+.fname{font-size:10px;font-weight:600;color:var(--g800);line-height:1.3;flex:1;min-width:0}
+.fmeta{font-size:9px;color:var(--g500);margin-top:1px}
+.fbadge{font-size:8px;font-weight:700;padding:2px 6px;border-radius:10px;white-space:nowrap;flex-shrink:0}
+
+/* MAP */
+.mwrap{flex:1;position:relative}
+#map{width:100%;height:100%}
+
+/* Floating controls */
+.mctrl{position:absolute;top:10px;right:10px;z-index:500;display:flex;flex-direction:column;gap:5px}
+.mbtn{background:#fff;border:1px solid var(--g300);border-radius:7px;padding:6px 11px;
+  font-size:11px;font-weight:600;color:var(--dark);cursor:pointer;
+  box-shadow:0 1px 4px rgba(0,0,0,.1);transition:all .15s;white-space:nowrap}
+.mbtn:hover{border-color:var(--blue);color:var(--blue)}
+.mbtn.on{background:var(--dark);color:#fff;border-color:var(--dark)}
+
+/* Search on map */
+.msearch{position:absolute;top:10px;left:10px;z-index:500;width:220px}
+.msearch input{background:#fff;border:1px solid var(--g300);border-radius:7px;
+  padding:7px 11px;font-size:11px;box-shadow:0 1px 4px rgba(0,0,0,.1);
+  width:100%;font-family:inherit;outline:none}
+.msearch input:focus{border-color:var(--blue)}
+
+/* Legend */
+.mleg{position:absolute;bottom:30px;left:10px;z-index:500;background:#fff;
+  border:1px solid var(--g100);border-radius:9px;padding:11px 13px;
+  box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.legtit{font-size:9px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.8px;color:var(--g800);margin-bottom:7px}
+.legrow{display:flex;align-items:center;gap:7px;font-size:10px;
+  color:var(--g500);margin-bottom:4px}
+.legrow:last-child{margin-bottom:0}
+.legico{font-size:14px;width:18px;text-align:center}
+
+/* Info panel */
+.infop{position:absolute;bottom:30px;right:10px;z-index:500;background:#fff;
+  border:1px solid var(--g100);border-radius:9px;padding:13px 15px;
+  box-shadow:0 4px 16px rgba(0,0,0,.12);width:220px;display:none}
+.infop.show{display:block}
+.icat{font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin-bottom:3px}
+.iname{font-size:13px;font-weight:700;color:var(--dark);margin-bottom:7px;line-height:1.3}
+.irow{display:flex;gap:5px;font-size:10px;color:var(--g500);margin-bottom:3px;align-items:baseline}
+.irow strong{color:var(--g800)}
+.iclose{position:absolute;top:8px;right:8px;width:18px;height:18px;
+  border-radius:50%;background:var(--g100);border:none;cursor:pointer;
+  font-size:10px;color:var(--g500);display:flex;align-items:center;justify-content:center}
+.iclose:hover{background:var(--g300)}
+.istars{color:#FFA726;font-size:11px;letter-spacing:1px}
+
+/* Tooltip province */
+.leaflet-tooltip.arr-tip{background:rgba(13,33,55,.88);border:none;color:#fff;
+  font-size:10px;font-weight:700;padding:3px 8px;border-radius:4px}
+.leaflet-tooltip.arr-tip::before{display:none}
+.leaflet-popup-content-wrapper{border-radius:9px;box-shadow:0 4px 16px rgba(0,0,0,.15);font-family:inherit}
+.leaflet-popup-content{margin:11px 13px;font-size:11px;min-width:160px}
+.ptit{font-weight:700;font-size:12px;color:var(--dark);margin-bottom:5px}
+.prow{color:#555;margin-bottom:2px}
+.prow span{font-weight:600;color:var(--g800)}
+.pstar{color:#FFA726}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="logo">
+    <div class="lmark">CT</div>
+    <div>
+      <div class="lbrand">CartoTchad</div>
+      <div class="lsub">Commerce &amp; Services Urbains</div>
+    </div>
+  </div>
+  <div class="htit">
+    <strong>Cartographie Commerciale — N'Djamena</strong><br>
+    <span style="font-size:10px;color:rgba(255,255,255,.4)">Boutiques · Restaurants · Stations · Supermarchés · Lavage Auto/Moto</span>
+  </div>
+  <div class="hmeta">
+    <div class="badge">10 Arrondissements</div>
+    <div class="badge" id="hcount">— points</div>
+    <div class="dot"></div>
+  </div>
+</header>
+
+<div class="body">
+<div class="sidebar">
+
+  <!-- KPIs -->
+  <div class="sb">
+    <div class="lbl">Vue d'ensemble</div>
+    <div class="kgrid">
+      <div class="kcard"><div class="kv" id="kTot" style="color:var(--dark)">—</div><div class="km">Total POI</div></div>
+      <div class="kcard"><div class="kv" id="kArr" style="color:var(--navy)">10</div><div class="km">Arrondissements</div></div>
+      <div class="kcard"><div class="kv" id="kNote" style="color:var(--amber)">—</div><div class="km">Note moy.</div></div>
+    </div>
+  </div>
+
+  <!-- CATÉGORIES -->
+  <div class="sb">
+    <div class="lbl">Catégories</div>
+    <div class="catgrid">
+      <div class="catcard on" id="cc-Boutique" style="background:#FFF3ED" onclick="togCat('Boutique')">
+        <div class="sw-sm on" id="csw-Boutique"></div>
+        <div class="caticon">🛍️</div>
+        <div class="catcount" style="color:var(--bout)" id="cn-Boutique">—</div>
+        <div class="catname" style="color:var(--bout)">Boutiques</div>
+      </div>
+      <div class="catcard on" id="cc-Restaurant" style="background:#FFEBEE" onclick="togCat('Restaurant')">
+        <div class="sw-sm on" id="csw-Restaurant"></div>
+        <div class="caticon">🍽️</div>
+        <div class="catcount" style="color:var(--rest)" id="cn-Restaurant">—</div>
+        <div class="catname" style="color:var(--rest)">Restaurants</div>
+      </div>
+      <div class="catcard on" id="cc-Station" style="background:#E8F5E9" onclick="togCat('Station')">
+        <div class="sw-sm on" id="csw-Station"></div>
+        <div class="caticon">⛽</div>
+        <div class="catcount" style="color:var(--stat)" id="cn-Station">—</div>
+        <div class="catname" style="color:var(--stat)">Stations</div>
+      </div>
+      <div class="catcard on" id="cc-Supermarché" style="background:#E3F2FD" onclick="togCat('Supermarché')">
+        <div class="sw-sm on" id="csw-Supermarché"></div>
+        <div class="caticon">🏪</div>
+        <div class="catcount" style="color:var(--super)" id="cn-Supermarché">—</div>
+        <div class="catname" style="color:var(--super)">Supermarchés</div>
+      </div>
+      <div class="catcard on" id="cc-Lavage" style="background:#E0F7FA;grid-column:span 2" onclick="togCat('Lavage')">
+        <div class="sw-sm on" id="csw-Lavage"></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="caticon">🚗</div>
+          <div>
+            <div class="catcount" style="color:var(--lav)" id="cn-Lavage">—</div>
+            <div class="catname" style="color:var(--lav)">Points de lavage voiture / moto</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COUCHES -->
+  <div class="sb">
+    <div class="lbl">Fond de carte</div>
+    <div class="arrtog on" id="tog-arr" onclick="togArr()">
+      <div class="ll">
+        <div class="ldot" style="background:var(--navy)"></div>
+        <div><div class="lname">Arrondissements</div><div class="lsub2">Délimitations communales</div></div>
+      </div>
+      <div class="sw on" id="sw-arr"></div>
+    </div>
+    <div style="margin-top:6px">
+      <select id="selArr" onchange="filterArr(this.value)">
+        <option value="all">— Tous les arrondissements —</option>
+        <option>1er Arrondissement</option><option>2ème Arrondissement</option>
+        <option>3ème Arrondissement</option><option>4ème Arrondissement</option>
+        <option>5ème Arrondissement</option><option>6ème Arrondissement</option>
+        <option>7ème Arrondissement</option><option>8ème Arrondissement</option>
+        <option>9ème Arrondissement</option><option>10ème Arrondissement</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- LISTE -->
+  <div class="sb">
+    <div class="lbl">Points d'intérêt <span id="lcnt" style="font-weight:400;text-transform:none;letter-spacing:0"></span></div>
+    <div class="srch">
+      <span style="color:var(--g300);font-size:12px">🔍</span>
+      <input type="text" placeholder="Rechercher un commerce…" oninput="doSearch(this.value)"/>
+    </div>
+    <div class="flist" id="flist"></div>
+  </div>
+</div>
+
+<!-- MAP -->
+<div class="mwrap">
+  <div id="map"></div>
+
+  <div class="mctrl">
+    <button class="mbtn" onclick="resetView()">🔄 Vue N'Djamena</button>
+    <button class="mbtn on" id="btnLbl" onclick="togLabels()">🏷️ Étiquettes</button>
+    <button class="mbtn" id="btnSat" onclick="togSat()">🛰️ Satellite</button>
+  </div>
+
+  <div class="mleg">
+    <div class="legtit">Légende</div>
+    <div class="legrow"><div class="legico">🛍️</div><span>Boutique / Commerce</span></div>
+    <div class="legrow"><div class="legico">🍽️</div><span>Restaurant / Maquis</span></div>
+    <div class="legrow"><div class="legico">⛽</div><span>Station essence / GPL</span></div>
+    <div class="legrow"><div class="legico">🏪</div><span>Supermarché / Grande surface</span></div>
+    <div class="legrow"><div class="legico">🚗</div><span>Lavage auto / moto</span></div>
+  </div>
+
+  <div class="infop" id="infop">
+    <button class="iclose" onclick="closeInfo()">✕</button>
+    <div class="icat" id="icat">–</div>
+    <div class="iname" id="iname">–</div>
+    <div class="irow">📍 <strong id="iarr">–</strong></div>
+    <div class="irow">⭐ <span class="istars" id="istar">–</span></div>
+    <div class="irow" id="irow-h">🕐 <strong id="ihour">–</strong></div>
+    <div class="irow" id="irow-t">📞 <span id="itel">–</span></div>
+    <div class="irow" id="irow-e">ℹ️ <span id="iextra">–</span></div>
+  </div>
+</div>
+</div>
+</div>
+
+<script>
+// ── ARRONDISSEMENTS GeoJSON ───────────────────────────────────────────────
+const ARR_GJ = {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"id":"A01","nom":"1er Arrondissement","quartiers":"Moursal, Amriguébé N.","lat":12.175,"lon":15.03},"geometry":{"type":"Polygon","coordinates":[[[15.0,12.135],[15.06,12.135],[15.06,12.215],[15.0,12.215],[15.0,12.135]]]}},{"type":"Feature","properties":{"id":"A02","nom":"2ème Arrondissement","quartiers":"Diguel, Atrone","lat":12.172,"lon":15.09},"geometry":{"type":"Polygon","coordinates":[[[15.06,12.135],[15.12,12.135],[15.12,12.21],[15.06,12.21],[15.06,12.135]]]}},{"type":"Feature","properties":{"id":"A03","nom":"3ème Arrondissement","quartiers":"Ndjari, Kabalaye","lat":12.22,"lon":15.05},"geometry":{"type":"Polygon","coordinates":[[[14.98,12.215],[15.07,12.215],[15.07,12.255],[14.98,12.255],[14.98,12.215]]]}},{"type":"Feature","properties":{"id":"A04","nom":"4ème Arrondissement","quartiers":"Mbol, Naga, Sabangali","lat":12.113,"lon":14.99},"geometry":{"type":"Polygon","coordinates":[[[14.965,12.09],[15.03,12.09],[15.03,12.135],[14.965,12.135],[14.965,12.09]]]}},{"type":"Feature","properties":{"id":"A05","nom":"5ème Arrondissement","quartiers":"Am Riguébé, Marché central","lat":12.112,"lon":15.055},"geometry":{"type":"Polygon","coordinates":[[[15.03,12.09],[15.08,12.09],[15.08,12.135],[15.03,12.135],[15.03,12.09]]]}},{"type":"Feature","properties":{"id":"A06","nom":"6ème Arrondissement","quartiers":"Ambassatna, Ardepté","lat":12.11,"lon":15.1},"geometry":{"type":"Polygon","coordinates":[[[15.08,12.09],[15.125,12.09],[15.125,12.135],[15.08,12.135],[15.08,12.09]]]}},{"type":"Feature","properties":{"id":"A07","nom":"7ème Arrondissement","quartiers":"Chagoua, Walia, Ngueli","lat":12.06,"lon":14.99},"geometry":{"type":"Polygon","coordinates":[[[14.965,12.035],[15.03,12.035],[15.03,12.09],[14.965,12.09],[14.965,12.035]]]}},{"type":"Feature","properties":{"id":"A08","nom":"8ème Arrondissement","quartiers":"Ridina, Moursal-Sud","lat":12.058,"lon":15.055},"geometry":{"type":"Polygon","coordinates":[[[15.03,12.035],[15.08,12.035],[15.08,12.09],[15.03,12.09],[15.03,12.035]]]}},{"type":"Feature","properties":{"id":"A09","nom":"9ème Arrondissement","quartiers":"Gassi, Toukra","lat":12.055,"lon":15.1},"geometry":{"type":"Polygon","coordinates":[[[15.08,12.035],[15.13,12.035],[15.13,12.09],[15.08,12.09],[15.08,12.035]]]}},{"type":"Feature","properties":{"id":"A10","nom":"10ème Arrondissement","quartiers":"Milezi, Réprésailles","lat":12.248,"lon":15.095},"geometry":{"type":"Polygon","coordinates":[[[15.06,12.215],[15.13,12.215],[15.13,12.28],[15.06,12.28],[15.06,12.215]]]}}]};
+
+// ── DONNÉES POI (échantillon – à remplacer par vos vraies coordonnées) ────
+const DATA = [
+// ─── BOUTIQUES ────────────────────────────────────────────────────────────
+{id:'b01',cat:'Boutique',name:'Boutique Al Baraka',arr:'5ème Arrondissement',lat:12.109,lng:15.054,note:4.2,heures:'07h–22h',tel:'+235 66 XX XX XX',info:'Alimentation, hygiène, papeterie'},
+{id:'b02',cat:'Boutique',name:'Boutique Marché Central',arr:'5ème Arrondissement',lat:12.112,lng:15.048,note:3.8,heures:'06h–20h',tel:'+235 66 XX XX XX',info:'Vêtements, textiles, accessoires'},
+{id:'b03',cat:'Boutique',name:'Quincaillerie Moderne',arr:'4ème Arrondissement',lat:12.117,lng:14.998,note:4.0,heures:'07h–19h',tel:'–',info:'Matériaux construction, outillage'},
+{id:'b04',cat:'Boutique',name:'Boutique Salam',arr:'6ème Arrondissement',lat:12.108,lng:15.095,note:3.9,heures:'08h–21h',tel:'+235 66 XX XX XX',info:'Épicerie générale'},
+{id:'b05',cat:'Boutique',name:'Librairie Nationale du Tchad',arr:'5ème Arrondissement',lat:12.115,lng:15.060,note:4.5,heures:'08h–18h',tel:'+235 22 XX XX XX',info:'Livres, fournitures scolaires'},
+{id:'b06',cat:'Boutique',name:'Boutique Électronique Ndjari',arr:'3ème Arrondissement',lat:12.225,lng:15.043,note:3.7,heures:'08h–20h',tel:'–',info:'Téléphones, accessoires'},
+{id:'b07',cat:'Boutique',name:'Mode & Tissus Chagoua',arr:'7ème Arrondissement',lat:12.062,lng:14.993,note:4.1,heures:'08h–19h',tel:'–',info:'Wax, pagnes, vêtements'},
+{id:'b08',cat:'Boutique',name:'Pharmacie du Peuple',arr:'5ème Arrondissement',lat:12.106,lng:15.052,note:4.6,heures:'07h30–21h',tel:'+235 22 XX XX XX',info:'Médicaments, parapharmacie'},
+{id:'b09',cat:'Boutique',name:'Boutique Moursal Center',arr:'1er Arrondissement',lat:12.168,lng:15.022,note:3.9,heures:'07h–20h',tel:'–',info:'Épicerie, boissons'},
+{id:'b10',cat:'Boutique',name:'Grand Marché Diguel',arr:'2ème Arrondissement',lat:12.165,lng:15.082,note:4.0,heures:'06h–18h',tel:'–',info:'Marché de quartier, tous produits'},
+
+// ─── RESTAURANTS ─────────────────────────────────────────────────────────
+{id:'r01',cat:'Restaurant',name:'Restaurant Le Chari',arr:'5ème Arrondissement',lat:12.113,lng:15.046,note:4.4,heures:'11h–23h',tel:'+235 66 XX XX XX',info:'Cuisine tchadienne & internationale'},
+{id:'r02',cat:'Restaurant',name:'Maquis Walia',arr:'4ème Arrondissement',lat:12.119,lng:15.003,note:4.2,heures:'12h–01h',tel:'–',info:'Brochettes, poulet, boissons fraîches'},
+{id:'r03',cat:'Restaurant',name:'Le Sahara Resto',arr:'6ème Arrondissement',lat:12.106,lng:15.102,note:3.8,heures:'10h–22h',tel:'+235 66 XX XX XX',info:'Grillades, poisson frais du Chari'},
+{id:'r04',cat:'Restaurant',name:'Restaurant Ambassatna',arr:'6ème Arrondissement',lat:12.110,lng:15.095,note:4.1,heures:'07h–22h',tel:'–',info:'Riz sauce, mouton, thé'},
+{id:'r05',cat:'Restaurant',name:'Fast Food N\'Dj Burger',arr:'5ème Arrondissement',lat:12.108,lng:15.058,note:3.9,heures:'10h–24h',tel:'+235 66 XX XX XX',info:'Burgers, sandwichs, frites'},
+{id:'r06',cat:'Restaurant',name:'Maquis du Fleuve',arr:'8ème Arrondissement',lat:12.060,lng:15.052,note:4.3,heures:'12h–02h',tel:'–',info:'Bord de Chari, ambiance, grillades'},
+{id:'r07',cat:'Restaurant',name:'Restaurant Chagoua Garden',arr:'7ème Arrondissement',lat:12.068,lng:14.990,note:4.0,heures:'11h–23h',tel:'–',info:'Cuisine africaine, terrasse'},
+{id:'r08',cat:'Restaurant',name:'Café-Restaurant Ndjari',arr:'3ème Arrondissement',lat:12.232,lng:15.050,note:3.7,heures:'06h30–20h',tel:'–',info:'Petit-déjeuner, plats midi'},
+{id:'r09',cat:'Restaurant',name:'Le Moursal Resto-Bar',arr:'1er Arrondissement',lat:12.160,lng:15.035,note:4.1,heures:'12h–01h',tel:'+235 66 XX XX XX',info:'Cuisine mixte, bière fraîche'},
+{id:'r10',cat:'Restaurant',name:'Restaurant Toukra',arr:'9ème Arrondissement',lat:12.063,lng:15.108,note:3.6,heures:'10h–22h',tel:'–',info:'Plats locaux, bon marché'},
+{id:'r11',cat:'Restaurant',name:'Maquis Milezi',arr:'10ème Arrondissement',lat:12.240,lng:15.080,note:3.9,heures:'12h–24h',tel:'–',info:'Brochettes, boissons'},
+{id:'r12',cat:'Restaurant',name:'Restaurant Chari-Baguirmi',arr:'4ème Arrondissement',lat:12.115,lng:14.975,note:4.2,heures:'11h–22h',tel:'+235 66 XX XX XX',info:'Spécialités tchadiennes'},
+
+// ─── STATIONS ─────────────────────────────────────────────────────────────
+{id:'s01',cat:'Station',name:'Station Total N\'Djamena Centre',arr:'5ème Arrondissement',lat:12.107,lng:15.043,note:4.3,heures:'24h/24',tel:'+235 22 XX XX XX',info:'Essence, gasoil, boutique, lavage'},
+{id:'s02',cat:'Station',name:'Station SHT Chagoua',arr:'7ème Arrondissement',lat:12.058,lng:14.987,note:4.1,heures:'05h–22h',tel:'–',info:'Essence, gasoil, GPL'},
+{id:'s03',cat:'Station',name:'Station Oilybia Moursal',arr:'1er Arrondissement',lat:12.170,lng:15.025,note:4.0,heures:'05h–23h',tel:'+235 22 XX XX XX',info:'Carburants, lubrifiants, boutique'},
+{id:'s04',cat:'Station',name:'Station Staco Diguel',arr:'2ème Arrondissement',lat:12.162,lng:15.088,note:3.8,heures:'06h–21h',tel:'–',info:'Essence, gasoil'},
+{id:'s05',cat:'Station',name:'Station Total Am Riguébé',arr:'5ème Arrondissement',lat:12.118,lng:15.050,note:4.4,heures:'24h/24',tel:'+235 22 XX XX XX',info:'Carburants, boutique, ATM'},
+{id:'s06',cat:'Station',name:'Station GPL Ridina',arr:'8ème Arrondissement',lat:12.055,lng:15.058,note:3.9,heures:'06h–20h',tel:'–',info:'GPL, gaz ménager, recharge bouteilles'},
+{id:'s07',cat:'Station',name:'Station Oilybia Ndjari',arr:'3ème Arrondissement',lat:12.220,lng:15.048,note:4.0,heures:'05h–23h',tel:'+235 22 XX XX XX',info:'Essence, gasoil, shop'},
+{id:'s08',cat:'Station',name:'Station SHT Gassi',arr:'9ème Arrondissement',lat:12.068,lng:15.095,note:3.7,heures:'06h–22h',tel:'–',info:'Carburants, lubrifiants'},
+
+// ─── SUPERMARCHÉS ─────────────────────────────────────────────────────────
+{id:'m01',cat:'Supermarché',name:'Score N\'Djamena',arr:'5ème Arrondissement',lat:12.111,lng:15.053,note:4.5,heures:'08h–22h',tel:'+235 22 XX XX XX',info:'Grande surface, produits importés, caisse multiple'},
+{id:'m02',cat:'Supermarché',name:'Hypermarché du Tchad',arr:'6ème Arrondissement',lat:12.108,lng:15.098,note:4.2,heures:'08h–21h',tel:'+235 22 XX XX XX',info:'Alimentaire, électroménager, vêtements'},
+{id:'m03',cat:'Supermarché',name:'Mini-Prix Moursal',arr:'1er Arrondissement',lat:12.158,lng:15.030,note:3.9,heures:'07h–21h',tel:'–',info:'Alimentation générale, hygiène'},
+{id:'m04',cat:'Supermarché',name:'Superette Diguel',arr:'2ème Arrondissement',lat:12.168,lng:15.075,note:3.8,heures:'07h–20h',tel:'–',info:'Produits frais, épicerie fine'},
+{id:'m05',cat:'Supermarché',name:'CashPlex N\'Djamena',arr:'5ème Arrondissement',lat:12.104,lng:15.062,note:4.3,heures:'08h–22h',tel:'+235 22 XX XX XX',info:'Cash & carry, grossiste'},
+{id:'m06',cat:'Supermarché',name:'Supermarché Chagoua',arr:'7ème Arrondissement',lat:12.065,lng:14.995,note:3.7,heures:'07h–20h',tel:'–',info:'Alimentation, articles ménagers'},
+
+// ─── LAVAGE AUTO / MOTO ──────────────────────────────────────────────────
+{id:'l01',cat:'Lavage',name:'AutoWash Center N\'Dj',arr:'5ème Arrondissement',lat:12.105,lng:15.040,note:4.3,heures:'07h–20h',tel:'+235 66 XX XX XX',info:'Lavage auto, moto, intérieur, aspirateur'},
+{id:'l02',cat:'Lavage',name:'Lavage Express Moursal',arr:'1er Arrondissement',lat:12.163,lng:15.018,note:4.0,heures:'06h30–19h',tel:'–',info:'Lavage rapide 15 min, motos acceptées'},
+{id:'l03',cat:'Lavage',name:'Station Lavage Chagoua',arr:'7ème Arrondissement',lat:12.055,lng:14.995,note:3.8,heures:'06h–19h',tel:'–',info:'Lavage auto, moto, camion'},
+{id:'l04',cat:'Lavage',name:'Lavage Auto Diguel',arr:'2ème Arrondissement',lat:12.155,lng:15.090,note:3.9,heures:'07h–18h',tel:'–',info:'Lavage extérieur/intérieur, polish'},
+{id:'l05',cat:'Lavage',name:'MotoClean Ndjari',arr:'3ème Arrondissement',lat:12.228,lng:15.038,note:4.1,heures:'07h–20h',tel:'+235 66 XX XX XX',info:'Spécialiste motos & vélos, dégraissage'},
+{id:'l06',cat:'Lavage',name:'Lavage Ridina',arr:'8ème Arrondissement',lat:12.062,lng:15.045,note:3.7,heures:'07h–18h',tel:'–',info:'Lavage voiture, motos'},
+{id:'l07',cat:'Lavage',name:'Clean Auto Ambassatna',arr:'6ème Arrondissement',lat:12.112,lng:15.108,note:4.0,heures:'06h30–19h30',tel:'–',info:'Lavage complet, cire, aspirateur'},
+{id:'l08',cat:'Lavage',name:'CarWash Gassi',arr:'9ème Arrondissement',lat:12.057,lng:15.110,note:3.6,heures:'07h–18h',tel:'–',info:'Lavage économique, motos à 500 FCFA'},
+{id:'l09',cat:'Lavage',name:'Express Moto Milezi',arr:'10ème Arrondissement',lat:12.245,lng:15.093,note:3.8,heures:'07h–19h',tel:'–',info:'Spécialiste motos, 2 bacs'},
+{id:'l10',cat:'Lavage',name:'Lavage Hadjer-Lamis Plus',arr:'4ème Arrondissement',lat:12.120,lng:14.983,note:3.9,heures:'06h–19h',tel:'–',info:'Voiture, moto, taxi'},
+];
+
+// ── CONFIG ────────────────────────────────────────────────────────────────
+const CATCFG = {
+  Boutique:   {col:'#FF6B35',ico:'🛍️',badge:'bout'},
+  Restaurant: {col:'#E53935',ico:'🍽️',badge:'rest'},
+  Station:    {col:'#43A047',ico:'⛽',badge:'stat'},
+  'Supermarché':{col:'#1E88E5',ico:'🏪',badge:'super'},
+  Lavage:     {col:'#00ACC1',ico:'🚗',badge:'lav'},
+};
+const ARRCOL=['#1A3A5C','#2D7D52','#8E44AD','#C55A11','#1E88E5',
+              '#1A8C72','#E8A838','#E74C3C','#6C5CE7','#0097A7'];
+
+// ── MAP INIT ──────────────────────────────────────────────────────────────
+const tileStd = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{
+  attribution:'© OpenStreetMap © CARTO | <b>CartoTchad Consulting</b>',maxZoom:20});
+const tileSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
+  attribution:'© Esri, Maxar | CartoTchad',maxZoom:20});
+
+const map = L.map('map',{center:[12.107,15.044],zoom:13,zoomControl:true});
+tileStd.addTo(map);
+L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
+
+let satOn=false;
+function togSat(){
+  satOn=!satOn;
+  document.getElementById('btnSat').classList.toggle('on',satOn);
+  if(satOn){map.removeLayer(tileStd);tileSat.addTo(map);}
+  else{map.removeLayer(tileSat);tileStd.addTo(map);}
+}
+
+// ── ARRONDISSEMENT LAYER ─────────────────────────────────────────────────
+let arrLayer=null, arrOn=true;
+const arrLabels=[];
+
+function buildArr(){
+  arrLayer=L.geoJSON(ARR_GJ,{
+    style:(f)=>{
+      const i=ARR_GJ.features.indexOf(f);
+      return{color:ARRCOL[i%10],weight:2,opacity:.8,
+        fillColor:ARRCOL[i%10],fillOpacity:.08};
+    },
+    onEachFeature:(f,lyr)=>{
+      const p=f.properties;
+      lyr.bindTooltip(`<b>${p.nom}</b><br><span style="opacity:.7">${p.quartiers}</span>`,
+        {className:'arr-tip',sticky:true});
+      lyr.on('click',()=>{
+        document.getElementById('selArr').value=p.nom;
+        filterArr(p.nom);
+      });
+    }
+  }).addTo(map);
+
+  ARR_GJ.features.forEach(f=>{
+    const p=f.properties;
+    const lbl=L.marker([p.lat,p.lon],{
+      icon:L.divIcon({
+        html:`<div style="font-size:9px;font-weight:800;color:#1A3A5C;opacity:.85;
+          white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff">${p.nom}</div>`,
+        className:'',iconAnchor:[40,8]
+      }),interactive:false
+    });
+    arrLabels.push(lbl);
+    lbl.addTo(map); // labels on by default
+  });
+}
+buildArr();
+
+let labelsOn=true;
+function togLabels(){
+  labelsOn=!labelsOn;
+  document.getElementById('btnLbl').classList.toggle('on',labelsOn);
+  arrLabels.forEach(l=>labelsOn?l.addTo(map):map.removeLayer(l));
+}
+
+function togArr(){
+  arrOn=!arrOn;
+  document.getElementById('sw-arr').classList.toggle('on',arrOn);
+  document.getElementById('tog-arr').classList.toggle('on',arrOn);
+  if(arrOn)arrLayer.addTo(map); else map.removeLayer(arrLayer);
+}
+
+// ── MARKERS ──────────────────────────────────────────────────────────────
+function mkIcon(d){
+  const c=CATCFG[d.cat],col=c.col,ico=c.ico;
+  return L.divIcon({
+    html:`<div style="position:relative;width:32px;height:38px">
+      <div style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+        width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:10px solid ${col}"></div>
+      <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);
+        width:28px;height:28px;border-radius:50%;background:${col};
+        display:flex;align-items:center;justify-content:center;font-size:14px;
+        box-shadow:0 2px 6px rgba(0,0,0,.3)">${ico}</div>
+    </div>`,
+    iconSize:[32,38],iconAnchor:[16,38],className:''
+  });
+}
+
+let mkrs={};
+Object.keys(CATCFG).forEach(k=>mkrs[k]=[]);
+let catOn={};
+Object.keys(CATCFG).forEach(k=>catOn[k]=true);
+let filt={arr:'all',q:''};
+let selId=null;
+
+function vis(d){
+  if(!catOn[d.cat])return false;
+  if(filt.arr!=='all'&&d.arr!==filt.arr)return false;
+  if(filt.q&&!d.name.toLowerCase().includes(filt.q)&&!d.arr.toLowerCase().includes(filt.q))return false;
+  return true;
+}
+
+function popup(d){
+  const c=CATCFG[d.cat],stars='★'.repeat(Math.round(d.note))+'☆'.repeat(5-Math.round(d.note));
+  return`<div class="ptit">${c.ico} ${d.name}</div>
+    <div class="prow">📍 ${d.arr}</div>
+    <div class="prow"><span class="pstar">${stars}</span> ${d.note}/5</div>
+    <div class="prow">🕐 <span>${d.heures}</span></div>
+    ${d.tel!=='–'?`<div class="prow">📞 <span>${d.tel}</span></div>`:''}
+    <div class="prow">ℹ️ <span>${d.info}</span></div>`;
+}
+
+function render(){
+  Object.keys(CATCFG).forEach(k=>{
+    mkrs[k].forEach(m=>map.removeLayer(m));
+    mkrs[k]=[];
+  });
+  DATA.forEach(d=>{
+    const m=L.marker([d.lat,d.lng],{icon:mkIcon(d)})
+      .bindPopup(popup(d),{maxWidth:240});
+    m.on('click',()=>showInfo(d));
+    if(vis(d))m.addTo(map);
+    mkrs[d.cat].push(m);
+  });
+  updateList(); updateKPIs();
+}
+
+function showInfo(d){
+  selId=d.id;
+  const c=CATCFG[d.cat];
+  document.getElementById('icat').textContent=d.cat;
+  document.getElementById('icat').style.color=c.col;
+  document.getElementById('iname').textContent=d.name;
+  document.getElementById('iarr').textContent=d.arr;
+  const stars='★'.repeat(Math.round(d.note))+'☆'.repeat(5-Math.round(d.note));
+  document.getElementById('istar').textContent=stars+' '+d.note;
+  document.getElementById('ihour').textContent=d.heures;
+  document.getElementById('itel').textContent=d.tel;
+  document.getElementById('iextra').textContent=d.info;
+  document.getElementById('infop').classList.add('show');
+  document.querySelectorAll('.fitem').forEach(e=>e.classList.remove('sel'));
+  const li=document.querySelector(`[data-id="${d.id}"]`);
+  if(li){li.classList.add('sel');li.scrollIntoView({block:'nearest'});}
+}
+function closeInfo(){
+  document.getElementById('infop').classList.remove('show');
+  selId=null;
+  document.querySelectorAll('.fitem').forEach(e=>e.classList.remove('sel'));
+}
+
+function togCat(cat){
+  catOn[cat]=!catOn[cat];
+  document.getElementById('cc-'+cat).classList.toggle('off',!catOn[cat]);
+  document.getElementById('csw-'+cat).classList.toggle('on',catOn[cat]);
+  if(catOn[cat]) mkrs[cat].forEach(m=>m.addTo(map));
+  else           mkrs[cat].forEach(m=>map.removeLayer(m));
+  updateList(); updateKPIs();
+}
+
+function filterArr(v){
+  filt.arr=v; render();
+  if(v!=='all'){
+    const f=ARR_GJ.features.find(f=>f.properties.nom===v);
+    if(f) map.setView([f.properties.lat,f.properties.lon],14,{animate:true});
+  } else resetView();
+}
+function doSearch(v){filt.q=v.toLowerCase();render();}
+function resetView(){map.setView([12.107,15.044],13,{animate:true});closeInfo();}
+
+function updateList(){
+  const vd=DATA.filter(vis);
+  document.getElementById('lcnt').textContent=`(${vd.length})`;
+  document.getElementById('hcount').textContent=vd.length+' points';
+  const fl=document.getElementById('flist');
+  fl.innerHTML='';
+  vd.forEach(d=>{
+    const c=CATCFG[d.cat];
+    const div=document.createElement('div');
+    div.className='fitem'+(d.id===selId?' sel':'');
+    div.setAttribute('data-id',d.id);
+    div.innerHTML=`<div class="ficon2" style="background:${c.col}22">${c.ico}</div>
+      <div style="flex:1;min-width:0">
+        <div class="fname">${d.name}<div class="fmeta">${d.arr} · ⭐${d.note}</div></div>
+      </div>
+      <div class="fbadge" style="background:${c.col}22;color:${c.col}">${d.cat}</div>`;
+    div.onclick=()=>{map.setView([d.lat,d.lng],16,{animate:true});showInfo(d);};
+    fl.appendChild(div);
+  });
+}
+
+function updateKPIs(){
+  const vd=DATA.filter(vis);
+  document.getElementById('kTot').textContent=vd.length;
+  const notes=vd.filter(d=>d.note).map(d=>d.note);
+  const avg=notes.length?(notes.reduce((a,b)=>a+b,0)/notes.length).toFixed(1):'–';
+  document.getElementById('kNote').textContent=avg;
+  Object.keys(CATCFG).forEach(k=>{
+    const n=DATA.filter(d=>d.cat===k&&vis(d)).length;
+    document.getElementById('cn-'+k).textContent=n;
+  });
+  document.getElementById('hcount').textContent=vd.length+' points';
+}
+
+render();
+map.attributionControl.setPrefix('<b style="color:#0D2137">CartoTchad</b> · Commerce & Services N\'Djamena');
+</script>
+</body>
+</html>
